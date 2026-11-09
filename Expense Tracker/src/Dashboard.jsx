@@ -1,324 +1,530 @@
-import React, {useState, useEffect} from 'react'
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Wallet,
+  ArrowUpRight,
+  ArrowDownLeft,
+  PiggyBank,
+  TrendingUp,
+  Receipt,
+  Plus,
+  ArrowRight,
+  Target,
+  Sparkles,
+  PieChart as PieIcon,
+} from 'lucide-react';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
+import { useFinance } from './context/FinanceContext';
+import { useAuth } from './AuthContext';
+import { StatCard } from './components/StatCard';
+import { CategoryBadge } from './components/CategoryBadge';
+import { TransactionModal } from './components/TransactionModal';
+import { BudgetModal } from './components/BudgetModal';
 
-import income from "./assets/income.jpg"
-import expense from "./assets/expense.jpg"
-import balance from "./assets/balance.jpg"
-import number from "./assets/number.png"
-import {BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-        PieChart, Pie, Cell } 
-from "recharts";
+export const Dashboard = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const {
+    summary,
+    categoryExpenses,
+    monthlyCashflow,
+    budgetOverview,
+    transactions,
+    selectedMonth,
+    formatCurrency,
+    initialLoading,
+  } = useFinance();
 
-import { useContext } from "react";
-import { ExpenseContext } from "./ExpenseContext";
-import { IncomeContext } from './IncomeContext';
-import { useNavigate } from 'react-router-dom'
+  const [transactionModalOpen, setTransactionModalOpen] = useState(false);
+  const [transactionType, setTransactionType] = useState('expense');
+  const [budgetModalOpen, setBudgetModalOpen] = useState(false);
 
-import commissions from "./assets/Income-images/commissions.jpg"
-import freelance from "./assets/Income-images/freelance.png"
-import investment from "./assets/Income-images/investment.jpg"
-import overtime from "./assets/Income-images/overtime.jpg"
-import rent from "./assets/Income-images/rent.jpg"
+  const openAddTransaction = (type = 'expense') => {
+    setTransactionType(type);
+    setTransactionModalOpen(true);
+  };
 
-import { FaTrash } from "react-icons/fa";
-import { FiTrendingUp } from "react-icons/fi";
-import { FaWallet } from "react-icons/fa";
-import { MdOutlineMoneyOff } from "react-icons/md";
-import { BiMinusCircle } from "react-icons/bi";
-import { FaBalanceScale } from "react-icons/fa";
-import {FiTrendingDown } from "react-icons/fi";
+  const PIE_COLORS = [
+    '#8B9FE8',
+    '#6FBF9E',
+    '#E89999',
+    '#E8B04B',
+    '#9B8BE8',
+    '#6EB5BF',
+    '#E88BA8',
+    '#8BC4E8',
+    '#A28BE8',
+    '#7BD4B0',
+    '#DDA0DD',
+    '#8B8FA3',
+  ];
 
-import dining from "./assets/Expense-Images/dining.avif"
-import electricity from "./assets/Expense-Images/electricity.jpg"
-import entertainment from "./assets/Expense-Images/entertainment.jpg"
-import groceries from "./assets/Expense-Images/groceries.png"
-import gym from "./assets/Expense-Images/gym.jpg"
-import medicines from "./assets/Expense-Images/medicines.jpg"
-import rental from "./assets/Expense-Images/Rent-exp.jpeg"
-import shopping from "./assets/Expense-Images/shopping.jpg"
-import subscriptions from "./assets/Expense-Images/subscriptions.jpg"
-import transport from "./assets/Expense-Images/transport.webp"
-import { getIncomes, getExpense } from './api'
-
-function Dashboard() {
-
-    const navigate = useNavigate()
-
-    const incomeImages = {
-        Commission: commissions,
-        Freelance: freelance,
-        Investment: investment,
-        Overtime: overtime,
-        Rental: rent,
-    };
-    const ExpenseImages = {
-        groceries: groceries,
-        shopping: shopping,
-        rent: rental,
-        electricity: electricity,
-        transport: transport,
-        dining: dining,
-        subscriptions: subscriptions,
-        medicines: medicines,
-        gym: gym,
-        entertainment: entertainment,
-    };
-
-    const { tot, setTot, cost, setCost,count, setCount, title, setTitle, exparr, setexparr,
-      amntarr, setamntarr, expensedate,setExpensedate, option, setoption, datea, setdatea, expopt, setexpopt, month,
-      setmonth, transactions, setTransactions
-    } = useContext(ExpenseContext);
-
-    const {incometotal,
-        setincometotal,
-        salarray, 
-        setsalarray,
-        ruparray,
-        setruparray,
-        opt,
-        setOpt,
-        temp,
-        setTemp,
-        optarray,
-        setoptarr,
-        date,
-        setdate,
-        datearr,
-        setdatearr
-    } = useContext(IncomeContext);
-useEffect(() => {
-  async function fetchDashboardData() {
-    try {
-      const incomeRes = await getIncomes();
-      const expenseRes = await getExpense();
-
-      const incomeData = incomeRes.data;
-      const expenseData = expenseRes.data;
-
-
-      setsalarray(incomeData.map(item => item.title));
-      setruparray(incomeData.map(item => item.amount));
-      setoptarr(incomeData.map(item => item.category));
-      setdatearr(incomeData.map(item => item.date));
-      setincometotal(incomeData.reduce((sum, item) => sum + item.amount, 0));
-
-
-      setexparr(expenseData.map(item => item.title));
-      setamntarr(expenseData.map(item => item.amount));
-      setexpopt(expenseData.map(item => item.category));
-      setdatea(expenseData.map(item => item.date));
-      setTot(expenseData.reduce((sum, item) => sum + item.amount, 0));
-
-      // Combine for transactions
-      const incomeTransactions = incomeData.map(item => ({
-        type: "income",
-        titles: item.title,
-        amounts: item.amount,
-        category: item.category,
-        date: item.date,
-      }));
-
-      const expenseTransactions = expenseData.map(item => ({
-        type: "expense",
-        titles: item.title,
-        amounts: item.amount,
-        category: item.category,
-        date: item.date,
-      }));
-
-      const combinedTransactions = [...incomeTransactions, ...expenseTransactions].sort((a, b) => new Date(b.date) - new Date(a.date));
-
-      setTransactions(combinedTransactions);
-
-    } catch (err) {
-      console.error("Error fetching dashboard data:", err);
-    }
-  }
-
-  fetchDashboardData();
-}, []);
-
-
-    const[money, setmoney] = useState(0)
-    let total = 0;
-    for (let i = 0; i < amntarr.length; i++) {
-        total += parseFloat(amntarr[i] || 0);
-    }
-
-    const bal = Number(incometotal || 0) - Number(total || 0);
-
-    const datas = [
-        { name: "Total Income", value: incometotal, color: "#a385ff" },  
-        { name: "Total Expense", value: total, color: "#FF4D00" },  
-        { name: "Total Balance", value: bal, color: "#8ecac0" },  
-    ];
-
-    function handlehardclick() {
-        navigate('/expense');
-    }
-
-    function handlehardclick2(){
-        navigate('/income')
-    }
-
-
-    return( 
-        <>
-        <div className='content'>
-          <div className='card'>
-              <FaWallet size={32} color="#9172e6" />
-              <div>
-                <h2 className='h2'>Total Income</h2>
-                <p>₹ {parseFloat(incometotal)}</p>
-              </div>
+  const CustomBarTooltip = ({ active, payload, label }) => {
+    if (active && payload && payload.length) {
+      return (
+        <div
+          style={{
+            padding: '0.75rem',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-card)',
+            borderRadius: '0.875rem',
+            boxShadow: 'var(--card-shadow)',
+            fontSize: '0.75rem',
+          }}
+        >
+          <p style={{ fontWeight: 800, color: 'var(--text-title)', marginBottom: '0.375rem' }}>{label}</p>
+          <div style={{ color: 'var(--emerald-500)', display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
+            <span>Income:</span>
+            <span style={{ fontWeight: 700 }}>{formatCurrency(payload[0]?.value)}</span>
           </div>
-          <div className='card'>
-              <BiMinusCircle size={32} color="#e53935" />
-              <div>
-                <h2 className='h2'>Total Expense</h2>
-                <p>₹ {Number(total).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
-              </div>
+          <div style={{ color: 'var(--rose-500)', display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
+            <span>Expenses:</span>
+            <span style={{ fontWeight: 700 }}>{formatCurrency(payload[1]?.value)}</span>
           </div>
-          <div className='card'>
-              <FaBalanceScale size={32} color="#283593" />
-              <div>
-                <h2 className='h2'>Total Balance</h2>
-                <p>₹ {bal}</p>
-              </div>
-          </div>
-          
         </div>
-        <div className='dash'>
-            <div className='descard1'>
-                <h3> Recent Transactions </h3>
-                <div className='card-container'>
-                    {transactions.map((txn, index) => (
-                      <div className="salary-cardu" key={index}>
-                        <div className="img-text-row">
-                            <img 
-                                src={
-                                    txn.type == "expense"? ExpenseImages[txn.category]: incomeImages[txn.category]
-                                }
-                                className="image-circle" />
-                            <div className="chumma">
-                                <h3>{txn.titles}</h3>
-                                <p>{new Date(txn.date).toLocaleDateString("en-US", {
-                                    year: "numeric", month: "long", day: "numeric"
-                                })}</p>
-                            </div>
-                            <div className={txn.type === "income" ? "small-card" : "small-card1"}>
-                                <span style={{ color: txn.type === "income" ? "green" : "red" }}>
-                                        {txn.type === "income" ? "+" : "-"} ₹{txn.amounts}
-                                </span>
-                                {txn.type === "income" ? (
-                                    <FiTrendingUp className="icon" />
-                                ) : (
-                                    <FiTrendingDown className="icon" />
-                                )}
-                            </div>
-                        </div>
-                      </div>
+      );
+    }
+    return null;
+  };
+
+  const CustomPieTooltip = ({ active, payload }) => {
+    if (active && payload && payload.length) {
+      const data = payload[0];
+      return (
+        <div
+          style={{
+            padding: '0.75rem',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-card)',
+            borderRadius: '0.875rem',
+            boxShadow: 'var(--card-shadow)',
+            fontSize: '0.75rem',
+          }}
+        >
+          <p style={{ fontWeight: 800, color: 'var(--text-title)' }}>{data.name}</p>
+          <div style={{ color: 'var(--text-body)', display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
+            <span>Amount:</span>
+            <span style={{ fontWeight: 700 }}>{formatCurrency(data.value)}</span>
+          </div>
+          <div style={{ color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', gap: '1rem' }}>
+            <span>Share:</span>
+            <span style={{ fontWeight: 700 }}>{data.payload.percentage}%</span>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  const recentTxns = transactions.slice(0, 6);
+  const pieData = categoryExpenses.map((c, i) => ({
+    name: c.category.charAt(0).toUpperCase() + c.category.slice(1),
+    value: c.total,
+    percentage: c.percentage,
+    color: PIE_COLORS[i % PIE_COLORS.length],
+  }));
+
+  const overallBudget = budgetOverview?.overall;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {/* Welcome Banner */}
+      <div className="welcome-banner">
+        <div>
+          <div className="welcome-badge">
+            <Sparkles size={12} className="welcome-badge-icon" />
+            <span>Financial Health Overview</span>
+          </div>
+          <h2 className="welcome-title">
+            Welcome back, {user?.full_name || user?.username}!
+          </h2>
+          <p className="welcome-desc">
+            You've retained{' '}
+            <strong className="welcome-highlight">
+              {summary.savings_rate > 0 ? `${summary.savings_rate}%` : '0%'}
+            </strong>{' '}
+            of your income this month. Keep up the great financial discipline!
+          </p>
+        </div>
+
+        <div className="welcome-actions">
+          <button
+            onClick={() => openAddTransaction('income')}
+            className="welcome-btn-secondary"
+          >
+            <ArrowUpRight size={16} />
+            <span>+ Income</span>
+          </button>
+          <button
+            onClick={() => openAddTransaction('expense')}
+            className="welcome-btn-primary"
+          >
+            <ArrowDownLeft size={16} strokeWidth={2.5} />
+            <span>+ Expense</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 4 Stat Cards */}
+      <div className="dashboard-grid-4">
+        <StatCard
+          title="Total Net Balance"
+          value={formatCurrency(summary.total_balance)}
+          subtitle="All-time retained net wealth"
+          icon={Wallet}
+          colorScheme={summary.total_balance >= 0 ? 'emerald' : 'rose'}
+        />
+        <StatCard
+          title={`Income (${selectedMonth})`}
+          value={formatCurrency(summary.month_income)}
+          subtitle="Monthly cash inflows"
+          icon={ArrowUpRight}
+          colorScheme="emerald"
+        />
+        <StatCard
+          title={`Expenses (${selectedMonth})`}
+          value={formatCurrency(summary.month_expense)}
+          subtitle="Monthly cash outflows"
+          icon={ArrowDownLeft}
+          colorScheme="rose"
+        />
+        <StatCard
+          title="Savings Rate"
+          value={`${summary.savings_rate}%`}
+          subtitle={`Net: ${formatCurrency(summary.month_balance)}`}
+          icon={PiggyBank}
+          trend={summary.savings_rate}
+          trendLabel={`${summary.savings_rate}% Saved`}
+          colorScheme="purple"
+        />
+      </div>
+
+      {/* Overall Budget Progress Alert */}
+      {overallBudget && (
+        <div className="content-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Target size={18} style={{ color: 'var(--primary-500)' }} />
+              <span style={{ fontWeight: 700, fontSize: '0.875rem', color: 'var(--text-title)' }}>
+                Monthly Spending Budget Limit
+              </span>
+            </div>
+            <span
+              className={`trend-pill ${
+                overallBudget.percentage > 100
+                  ? 'trend-negative'
+                  : overallBudget.percentage > 80
+                  ? 'trend-pill'
+                  : 'trend-positive'
+              }`}
+              style={{
+                background:
+                  overallBudget.percentage > 100
+                    ? 'var(--rose-bg)'
+                    : overallBudget.percentage > 80
+                    ? 'var(--amber-bg)'
+                    : 'var(--emerald-bg)',
+                color:
+                  overallBudget.percentage > 100
+                    ? 'var(--rose-500)'
+                    : overallBudget.percentage > 80
+                    ? 'var(--amber-500)'
+                    : 'var(--emerald-500)',
+              }}
+            >
+              {overallBudget.percentage}% Used
+            </span>
+          </div>
+
+          <div
+            style={{
+              width: '100%',
+              background: 'var(--bg-input)',
+              borderRadius: '9999px',
+              height: '0.625rem',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                height: '100%',
+                borderRadius: '9999px',
+                width: `${Math.min(overallBudget.percentage, 100)}%`,
+                background:
+                  overallBudget.percentage > 100
+                    ? 'var(--rose-500)'
+                    : overallBudget.percentage > 80
+                    ? 'var(--amber-500)'
+                    : 'var(--primary-600)',
+                transition: 'width 0.4s ease',
+              }}
+            />
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontSize: '0.75rem',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <span>Spent: {formatCurrency(overallBudget.spent)}</span>
+            <span>Target: {formatCurrency(overallBudget.amount)}</span>
+            <span>
+              Remaining:{' '}
+              <strong style={{ color: overallBudget.remaining < 0 ? 'var(--rose-500)' : 'var(--emerald-500)' }}>
+                {formatCurrency(overallBudget.remaining)}
+              </strong>
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Main Charts */}
+      <div className="dashboard-main-grid">
+        {/* Cash Flow Bar Chart */}
+        <div className="content-card">
+          <div className="card-header-row">
+            <div>
+              <h3 className="card-header-title">Monthly Cash Flow</h3>
+              <p className="card-header-sub">Income vs Expenses over time</p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '0.75rem', fontWeight: 700 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', color: 'var(--emerald-500)' }}>
+                <span style={{ width: '0.5rem', height: '0.5rem', borderRadius: '9999px', background: 'var(--emerald-500)' }} />
+                <span>Income</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', color: 'var(--rose-500)' }}>
+                <span style={{ width: '0.5rem', height: '0.5rem', borderRadius: '9999px', background: 'var(--rose-500)' }} />
+                <span>Expense</span>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ height: '280px', width: '100%' }}>
+            {monthlyCashflow.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyCashflow} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.15)" />
+                  <XAxis dataKey="month" tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                  <YAxis tick={{ fill: '#94a3b8', fontSize: 11 }} />
+                  <Tooltip content={<CustomBarTooltip />} />
+                  <Bar dataKey="income" fill="#6FBF9E" radius={[6, 6, 0, 0]} maxBarSize={30} />
+                  <Bar dataKey="expense" fill="#E89999" radius={[6, 6, 0, 0]} maxBarSize={30} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
+                No cash flow records yet.
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Expense Category Donut */}
+        <div className="content-card">
+          <div className="card-header-row">
+            <div>
+              <h3 className="card-header-title">Expense Breakdown</h3>
+              <p className="card-header-sub">By category ({selectedMonth})</p>
+            </div>
+            <PieIcon size={18} style={{ color: 'var(--text-muted)' }} />
+          </div>
+
+          <div style={{ height: '220px', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {pieData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={55}
+                    outerRadius={85}
+                    paddingAngle={3}
+                    dataKey="value"
+                  >
+                    {pieData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
+                  </Pie>
+                  <Tooltip content={<CustomPieTooltip />} />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
+                No expenses this month.
+              </div>
+            )}
+          </div>
 
-                </div>
-            </div>
-
-            <div className="cc">
-                <h3>Financial Overview</h3>
-                <div className="pie-wrapper">
-                    <PieChart width={500} height={300}>
-                        <Pie
-                            data={datas}
-                            cx="60%"
-                            cy="50%"
-                            outerRadius={110}
-                            fill="#8884d8"
-                            dataKey="value"
-                            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                        >
-                            {datas.map((entry, index) => (
-                                <Cell key={`cell-${index}`} fill={entry.color} />
-                            ))}
-                        </Pie>
-                        <Tooltip />
-                        <Legend
-
-                        />
-                    </PieChart>
-                </div>
-            </div>
-            
+          {/* Chips */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.375rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-card)' }}>
+            {pieData.slice(0, 4).map((item) => (
+              <div
+                key={item.name}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.375rem',
+                  padding: '0.25rem 0.5rem',
+                  background: 'var(--bg-input)',
+                  borderRadius: '0.5rem',
+                  fontSize: '0.6875rem',
+                  fontWeight: 600,
+                  color: 'var(--text-body)',
+                }}
+              >
+                <span style={{ width: '0.5rem', height: '0.5rem', borderRadius: '9999px', background: item.color }} />
+                <span>{item.name}</span>
+                <span style={{ color: 'var(--text-muted)' }}>({item.percentage}%)</span>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className='dash'>
-            <div className='card5' onClick={()=>handlehardclick()}>
-                <h1>+</h1>
-                <p>Go To Expense Section</p>
+      </div>
+
+      {/* Recent Transactions & Quick Actions */}
+      <div className="dashboard-main-grid">
+        {/* Recent Transactions */}
+        <div className="content-card">
+          <div className="card-header-row">
+            <div>
+              <h3 className="card-header-title">Recent Transactions</h3>
+              <p className="card-header-sub">Latest income and spending records</p>
             </div>
-            <div className='card5' onClick={()=>handlehardclick2()}>
-                <h1>+</h1>
-                <p>Go To Income Section</p>
-            </div>
-        </div>
-        <div className='dash'>
-            <div className='descard1'>
-                <h3>Expenses</h3>
-                <div className="container">
-                    <div className="card-container">
-                        {exparr.map((val, index) => (
-                            <div className="salary-cardu" key={index}>
-                                <div className="img-text-row">
-                                    <img src={ExpenseImages[expopt[index]]} alt="income category" className="image-circle" />
-                                    <div className="chumma">
-                                        <h3>{val}</h3>
-                                        <p>{new Date(datea[index]).toLocaleDateString('en-US', {
-                                          year: 'numeric',
-                                          month: 'long',
-                                          day: 'numeric'
-                                        })}
-                                        </p>
-                                    </div>
-                                    <div className="small-card1">
-                                        <span>- ${amntarr[index]}</span>
-                                        <FiTrendingDown className="icon" />
-                                    </div>
-                                </div>
-                            </div>
-                            ))}
-                    </div>
-                </div>
-            </div>
-            <div className='cc'>
-                <h3>Incomes</h3>
-                <div className="container">
-                      <div className="card-container">
-                          {salarray.map((val,index)=> (
-                          <div className="salary-carduu" key={index}>
-                            <div className="img-text-row">
-                              <img src={incomeImages[optarray[index]]} alt="income category" className="image-circle" />
-                              <div className="chumma">
-                                <h3>{val}</h3>
-                                <p>{new Date(datearr[index]).toLocaleDateString('en-US', {
-                                  year: 'numeric',
-                                  month: 'long',
-                                  day: 'numeric'
-                                  }) }
-                                </p>
-                              </div>
-                              <div className="small-card">
-                                <span>+ ${ruparray[index]}</span>
-                                <FiTrendingUp className="icon" />
-                              </div>
-                            </div>
-                          </div>
-                          ))}
-                
+            <button
+              onClick={() => navigate('/transactions')}
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                color: 'var(--primary-500)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.25rem',
+                cursor: 'pointer',
+              }}
+            >
+              View All <ArrowRight size={14} />
+            </button>
+          </div>
+
+          {recentTxns.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
+              {recentTxns.map((txn) => (
+                <div
+                  key={`${txn.type}-${txn.id}`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '0.75rem 1rem',
+                    background: 'var(--bg-input)',
+                    borderRadius: '1rem',
+                    border: '1px solid var(--border-card)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                    <CategoryBadge category={txn.category} showLabel={false} size="sm" />
+                    <div style={{ minWidth: 0 }}>
+                      <p style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-title)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {txn.title}
+                      </p>
+                      <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
+                        <span style={{ textTransform: 'capitalize' }}>{txn.category}</span>
+                        {' • '}
+                        <span>
+                          {new Date(txn.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </span>
                       </div>
                     </div>
+                  </div>
+
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div className={txn.type === 'income' ? 'amount-income' : 'amount-expense'}>
+                      {txn.type === 'income' ? '+' : '-'} {formatCurrency(txn.amount)}
+                    </div>
+                    <span style={{ fontSize: '0.625rem', textTransform: 'uppercase', fontWeight: 700, color: 'var(--text-muted)' }}>
+                      {txn.type}
+                    </span>
+                  </div>
+                </div>
+              ))}
             </div>
+          ) : (
+            <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+              <Receipt size={36} style={{ margin: '0 auto 0.5rem', opacity: 0.5 }} />
+              <p style={{ fontSize: '0.875rem', fontWeight: 600 }}>No transactions yet</p>
+            </div>
+          )}
         </div>
-        </>
-    )
 
+        {/* Quick Actions */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div className="content-card">
+            <h3 className="card-header-title" style={{ marginBottom: '1rem' }}>Quick Actions</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <button
+                onClick={() => openAddTransaction('expense')}
+                className="quick-act-btn quick-act-expense"
+              >
+                <ArrowDownLeft size={20} />
+                <span>+ Add Expense</span>
+              </button>
 
-}
+              <button
+                onClick={() => openAddTransaction('income')}
+                className="quick-act-btn quick-act-income"
+              >
+                <ArrowUpRight size={20} />
+                <span>+ Add Income</span>
+              </button>
 
-export default Dashboard
+              <button
+                onClick={() => setBudgetModalOpen(true)}
+                className="quick-act-btn quick-act-budget"
+              >
+                <Target size={20} />
+                <span>Set Budget</span>
+              </button>
+
+              <button
+                onClick={() => navigate('/analytics')}
+                className="quick-act-btn quick-act-analytics"
+              >
+                <TrendingUp size={20} />
+                <span>Analytics</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Modals */}
+      <TransactionModal
+        isOpen={transactionModalOpen}
+        onClose={() => setTransactionModalOpen(false)}
+        initialType={transactionType}
+      />
+      <BudgetModal
+        isOpen={budgetModalOpen}
+        onClose={() => setBudgetModalOpen(false)}
+      />
+    </div>
+  );
+};
+
+export default Dashboard;

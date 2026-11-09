@@ -1,302 +1,138 @@
-// import React from 'react';
-// import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
-// import Dashboard from './Dashboard';
-// import Expense from './Expense';
-// import ExpenseDetail from './ExpenseDetail';
-// import Income from './Income';
-// import Logout from './Validation/Logout';
-// import image from './assets/image.png';
-// import Profile from './Profile';
-// import { ExpenseProvider } from './ExpenseContext';
-// import { IncomeProvider } from './IncomeContext';
+import React, { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from './AuthContext';
+import { FinanceProvider } from './context/FinanceContext';
+import { ToastProvider } from './context/ToastContext';
+import { ThemeProvider } from './context/ThemeContext';
 
-// import { MdDashboard } from "react-icons/md";
-// import { HiOutlineMinusCircle } from "react-icons/hi";
-// import { FaMoneyCheckAlt } from "react-icons/fa";
-// import { RiLogoutBoxRLine } from "react-icons/ri";
-
-// import { useEffect, useState } from 'react';
-
-// const App = () => {
-
-//   const [token, setToken] = useState(localStorage.getItem("token"));
-
-//   useEffect(() => {
-//     if (token) localStorage.setItem("token", token);
-//   }, [token]);
-
-//   const handleLogout = () => {
-//     localStorage.removeItem("token");
-//     setToken(null);
-//   };
-//   return (
-//     <ExpenseProvider>
-//       <IncomeProvider>
-//         <Router>
-//           <div className="app-layout">
-
-//             <nav className="sidebar">
-//               <h1 className='tracker'>FinSight</h1>
-//               <ul className="list">
-//                 <li>
-//                   <Link to="/dashboard" className="nav-link">
-//                     <MdDashboard style={{ marginRight: "8px", verticalAlign: "middle" }} />
-//                     Dashboard
-//                   </Link>
-//                 </li>
-//                 <li>
-//                   <Link to="/expense" className="nav-link">
-//                     <HiOutlineMinusCircle style={{ marginRight: "8px", verticalAlign: "middle" }} />
-//                     Expense
-//                   </Link>
-//                 </li>
-//                 <li>
-//                   <Link to="/income" className="nav-link">
-//                     <FaMoneyCheckAlt style={{ marginRight: "8px", verticalAlign: "middle" }} />
-//                     Income
-//                   </Link>
-//                 </li>
-//                 <li>
-//                   <Link to="/logout" className="nav-link">
-//                     <RiLogoutBoxRLine style={{ marginRight: "8px", verticalAlign: "middle" }} />
-//                     Logout
-//                   </Link>
-//                 </li>
-//               </ul>
-//               <Link to="/profile" className="profile-link">
-//                 <div className="profile-section">
-//                   <div className="profile">
-//                     <img src={image} alt="Profile" className="picture" />
-//                   </div>
-//                   <p className="profile-name">Shashaank</p>
-//                 </div>
-//               </Link>
-//             </nav>
-
-//             <main className="main-content">
-//               <Routes>
-//                 <Route path="/dashboard" element={<Dashboard />} />
-//                 <Route path="/expense" element={<Expense />} />
-//                 <Route path="/income" element={<Income />} />
-//                 <Route path="/logout" element={<Logout />} />
-//                 <Route path="/profile" element={<Profile />} />
-//               </Routes>
-//             </main>
-
-//           </div>
-//         </Router>
-//       </IncomeProvider>
-//     </ExpenseProvider>
-//   );
-// };
-
-// export default App;
-
-// import React, { useEffect, useState } from 'react';
-// import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
-// import Dashboard from './Dashboard';
-// import Expense from './Expense';
-// import Income from './Income';
-// import Logout from './Validation/Logout';
-
-// import image from './assets/image.png';
-// import Profile from './Profile';
-// import { ExpenseProvider } from './ExpenseContext';
-// import { IncomeProvider } from './IncomeContext';
-
-// import { MdDashboard } from "react-icons/md";
-// import { HiOutlineMinusCircle } from "react-icons/hi";
-// import { FaMoneyCheckAlt } from "react-icons/fa";
-// import { RiLogoutBoxRLine } from "react-icons/ri";
-
-// const App = () => {
-
-//   return (
-//     <ExpenseProvider>
-//       <IncomeProvider>
-//         <Router>
-//           <div className="app-layout">
-
-//             <nav className="sidebar">
-//               <h1 className='tracker'>FinSight</h1>
-//                <ul className="list">
-//                  <li>
-//                   <Link to="/dashboard" className="nav-link">
-//                      <MdDashboard style={{ marginRight: "8px", verticalAlign: "middle" }} />
-//                      Dashboard
-//                    </Link>
-//                  </li>
-//                  <li>
-//                    <Link to="/expense" className="nav-link">
-//                      <HiOutlineMinusCircle style={{ marginRight: "8px", verticalAlign: "middle" }} />
-//                      Expense
-//                    </Link>
-//                  </li>
-//                  <li>
-//                    <Link to="/income" className="nav-link">
-//                      <FaMoneyCheckAlt style={{ marginRight: "8px", verticalAlign: "middle" }} />
-//                      Income
-//                    </Link>
-//                  </li>
-//                <li>
-//                   <Link to="/logout" className="nav-link">
-//                     <RiLogoutBoxRLine style={{ marginRight: "8px", verticalAlign: "middle" }} />
-//                     Logout
-//                   </Link>
-//                 </li>
-//               </ul>
-//               <Link to="/profile" className="profile-link">
-//                 <div className="profile-section">
-//                   <div className="profile">
-//                     <img src={image} alt="Profile" className="picture" />
-//                   </div>
-//                   <p className="profile-name">Shashaank</p>
-//                 </div>
-//                </Link>
-//             </nav>
-
-//             <main className="main-content">
-//               <Routes>
-//                 <Route path="/dashboard" element={<Dashboard />} />
-//                 <Route path="/expense" element={<Expense />} />
-//                 <Route path="/income" element={<Income />} />
-//                 <Route path="/logout" element={<Logout />} />
-//                 <Route path="/profile" element={<Profile />} />
-//               </Routes>
-//             </main>
-
-//           </div>
-//         </Router>
-//       </IncomeProvider>
-//     </ExpenseProvider>
-//   );
-// };
-
-// export default App;
-
-// src/App.jsx
-import React, { useContext } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, Link } from "react-router-dom";
-
+// Pages
 import Dashboard from './Dashboard';
-import Expense from './Expense';
-import Income from './Income';
-import Logout from './Validation/Logout';
-import Login from "./components/Login.jsx";
-import Register from "./components/Register";
+import Transactions from './Transactions';
+import Budgets from './Budgets';
+import Analytics from './Analytics';
 import Profile from './Profile';
+import Login from './components/Login';
+import Register from './components/Register';
+import Logout from './Validation/Logout';
 
-import image from './assets/profile.webp';
+// Components
+import Sidebar from './components/Sidebar';
+import Header from './components/Header';
+import TransactionModal from './components/TransactionModal';
 
-import { ExpenseProvider } from './ExpenseContext';
-import { IncomeProvider } from './IncomeContext';
-import { AuthContext } from "./AuthContext";
-
-import { MdDashboard } from "react-icons/md";
-import { HiOutlineMinusCircle } from "react-icons/hi";
-import { FaMoneyCheckAlt } from "react-icons/fa";
-import { RiLogoutBoxRLine } from "react-icons/ri";
-
-// ✅ Route protection
+// Route Protection wrapper
 const PrivateRoute = ({ children }) => {
-  const token = localStorage.getItem("access_token");
-  return token ? children : <Navigate to="/login" />;
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-main)', color: 'var(--text-title)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ width: '2.5rem', height: '2.5rem', border: '3px solid var(--primary-500)', borderTopColor: 'transparent', borderRadius: '9999px', animation: 'spin 1s linear infinite' }}></div>
+          <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-muted)' }}>Loading FinSight...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return isAuthenticated ? children : <Navigate to="/login" replace />;
 };
 
-const App = () => {
-  return (
-    <ExpenseProvider>
-      <IncomeProvider>
-        <Router>
-          <Routes>
-            {/* === Public Routes === */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-
-            {/* === Protected Routes === */}
-            <Route path="/*" element={
-              <PrivateRoute>
-                {/* === Sidebar + Layout Inside App.jsx === */}
-                <AppLayout />
-              </PrivateRoute>
-            }>
-              <Route path="dashboard" element={<Dashboard />} />
-              <Route path="expense" element={<Expense />} />
-              <Route path="income" element={<Income />} />
-              <Route path="logout" element={<Logout />} />
-              <Route path="profile" element={<Profile />} />
-              <Route path="" element={<Navigate to="/login" />} />
-            </Route>
-
-          </Routes>
-        </Router>
-      </IncomeProvider>
-    </ExpenseProvider>
-  );
-};
-
+// Main App Layout Wrapper
 const AppLayout = () => {
-  const { user } = useContext(AuthContext);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [transactionModalOpen, setTransactionModalOpen] = useState(false);
+  const [modalType, setModalType] = useState('expense');
+
+  const location = useLocation();
+
+  const getPageTitle = () => {
+    const path = location.pathname;
+    if (path.includes('transactions') || path.includes('expense') || path.includes('income')) {
+      return 'Transactions';
+    }
+    if (path.includes('budgets')) return 'Budgets';
+    if (path.includes('analytics')) return 'Analytics';
+    if (path.includes('profile')) return 'Profile & Settings';
+    return 'Dashboard';
+  };
+
+  const openTransactionModal = (type = 'expense') => {
+    setModalType(type);
+    setTransactionModalOpen(true);
+  };
 
   return (
-    <div className="app-layout">
-      <nav className="sidebar">
-        <h1 className='tracker'>FinSight</h1>
+    <div className="app-container">
+      {/* Sidebar */}
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-        <ul className="list">
-          <li>
-            <Link to="/dashboard" className="nav-link">
-              <MdDashboard style={{ marginRight: "8px", verticalAlign: "middle" }} />
-              Dashboard
-            </Link>
-          </li>
+      {/* Main Content Area */}
+      <div className="main-wrapper">
+        {/* Top Navbar */}
+        <Header
+          title={getPageTitle()}
+          onOpenSidebar={() => setSidebarOpen(true)}
+          onOpenTransactionModal={openTransactionModal}
+        />
 
-          <li>
-            <Link to="/expense" className="nav-link">
-              <HiOutlineMinusCircle style={{ marginRight: "8px", verticalAlign: "middle" }} />
-              Expense
-            </Link>
-          </li>
+        {/* Page Viewport */}
+        <main className="content-body">
+          <Outlet />
+        </main>
+      </div>
 
-          <li>
-            <Link to="/income" className="nav-link">
-              <FaMoneyCheckAlt style={{ marginRight: "8px", verticalAlign: "middle" }} />
-              Income
-            </Link>
-          </li>
-
-          <li>
-            <Link to="/logout" className="nav-link">
-              <RiLogoutBoxRLine style={{ marginRight: "8px", verticalAlign: "middle" }} />
-              Logout
-            </Link>
-          </li>
-        </ul>
-
-
-        <Link to="/profile" className="profile-link">
-          <div className="profile-section">
-            <div className="profile">
-              <img src={image} alt="Profile" className="picture" />
-            </div>
-          </div>
-        </Link>
-      </nav>
-
-      <main className="main-content">
-        <Outlet />
-      </main>
+      {/* Global Add Transaction Modal */}
+      <TransactionModal
+        isOpen={transactionModalOpen}
+        onClose={() => setTransactionModalOpen(false)}
+        initialType={modalType}
+      />
     </div>
   );
 };
 
+export const App = () => {
+  return (
+    <ThemeProvider>
+      <ToastProvider>
+        <FinanceProvider>
+          <Router>
+            <Routes>
+              {/* Public Authentication Routes */}
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/logout" element={<Logout />} />
+
+              {/* Protected Application Routes */}
+              <Route
+                path="/"
+                element={
+                  <PrivateRoute>
+                    <AppLayout />
+                  </PrivateRoute>
+                }
+              >
+                <Route index element={<Navigate to="/dashboard" replace />} />
+                <Route path="dashboard" element={<Dashboard />} />
+                <Route path="transactions" element={<Transactions />} />
+                <Route path="budgets" element={<Budgets />} />
+                <Route path="analytics" element={<Analytics />} />
+                <Route path="profile" element={<Profile />} />
+
+                {/* Legacy route compatibility */}
+                <Route path="expense" element={<Transactions />} />
+                <Route path="income" element={<Transactions />} />
+              </Route>
+
+              {/* Catch-all */}
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </Router>
+        </FinanceProvider>
+      </ToastProvider>
+    </ThemeProvider>
+  );
+};
+
 export default App;
-
-
-
-
-
-
-
-
-
