@@ -147,7 +147,7 @@ export const Dashboard = () => {
             <span>Financial Health Overview</span>
           </div>
           <h2 className="welcome-title">
-            Welcome back, {user?.full_name || user?.username}!
+            Welcome back, {user?.full_name || user?.email}!
           </h2>
           <p className="welcome-desc">
             You've retained{' '}

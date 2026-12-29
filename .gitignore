@@ -1,22 +1,33 @@
-# Ignore Python stuff
-*.pyc
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+
+# Databases
+*.db
 *.sqlite3
 
-# Ignore Node modules
-node_modules/
-
-# Ignore environment variables
-.env
-
-# Ignore frontend build folders
-build/
-dist/
-
-__pycache__/
-*.pyc
-backend/db.sqlite3
+# Uploaded files
 backend/media/
-.env
+
+# Node
 node_modules/
 dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

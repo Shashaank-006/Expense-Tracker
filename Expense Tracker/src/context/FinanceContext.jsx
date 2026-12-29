@@ -125,7 +125,10 @@ export const FinanceProvider = ({ children }) => {
       return res.data;
     } catch (err) {
       console.error('Failed to add income:', err);
-      const msg = err.response?.data?.amount?.[0] || 'Failed to save income. Please try again.';
+      const detail = err.response?.data?.detail;
+      const msg = typeof detail === 'string'
+        ? detail
+        : detail?.amount || detail?.receipt || 'Failed to save income. Please try again.';
       error(msg);
       throw err;
     }
@@ -164,7 +167,10 @@ export const FinanceProvider = ({ children }) => {
       return res.data;
     } catch (err) {
       console.error('Failed to add expense:', err);
-      const msg = err.response?.data?.amount?.[0] || 'Failed to save expense. Please try again.';
+      const detail = err.response?.data?.detail;
+      const msg = typeof detail === 'string'
+        ? detail
+        : detail?.amount || detail?.receipt || 'Failed to save expense. Please try again.';
       error(msg);
       throw err;
     }

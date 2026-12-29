@@ -225,12 +225,12 @@ export const TransactionModal = ({
       onClose();
     } catch (err) {
       console.error(err);
-      if (err.response?.data?.receipt) {
+      const receiptErr =
+        err.response?.data?.receipt || err.response?.data?.detail?.receipt;
+      if (receiptErr) {
         setErrors((prev) => ({
           ...prev,
-          receipt: Array.isArray(err.response.data.receipt)
-            ? err.response.data.receipt[0]
-            : String(err.response.data.receipt),
+          receipt: Array.isArray(receiptErr) ? receiptErr[0] : String(receiptErr),
         }));
       }
     } finally {

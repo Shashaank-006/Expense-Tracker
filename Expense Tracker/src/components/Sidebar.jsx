@@ -113,14 +113,14 @@ export const Sidebar = ({ isOpen, onClose }) => {
               style={{ display: 'flex', alignItems: 'center', minWidth: 0, flex: 1 }}
             >
               <div className="user-avatar-initials">
-                {getInitials(user?.full_name || user?.username)}
+                {getInitials(user?.full_name || user?.email)}
               </div>
               <div className="user-info-text">
                 <div className="user-name-text">
-                  {user?.full_name || user?.username || 'User'}
+                  {user?.full_name || user?.email || 'User'}
                 </div>
                 <div className="user-email-text">
-                  {user?.email || `@${user?.username}`}
+                  {user?.email || ''}
                 </div>
               </div>
             </NavLink>

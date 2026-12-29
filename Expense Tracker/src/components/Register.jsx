@@ -1,81 +1,152 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { CreditCard, Lock, User, Mail, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { CreditCard, Lock, User, Mail, ArrowRight, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { useToast } from '../context/ToastContext';
+import { resendVerification } from '../api';
 
 export const Register = () => {
   const [form, setForm] = useState({
-    username: '',
-    email: '',
     full_name: '',
+    email: '',
     password: '',
-    confirmPassword: '',
+    confirm_password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState('');
+  const [resending, setResending] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const { register } = useAuth();
   const { success, error } = useToast();
-  const navigate = useNavigate();
 
   const handleInput = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setErrorMsg('');
   };
 
+  const validatePassword = (pwd) => {
+    if (pwd.length < 8) return 'Password must be at least 8 characters long.';
+    if (!/[A-Z]/.test(pwd)) return 'Password must include at least one uppercase letter.';
+    if (!/[a-z]/.test(pwd)) return 'Password must include at least one lowercase letter.';
+    if (!/\d/.test(pwd)) return 'Password must include at least one number.';
+    if (!/[^A-Za-z0-9]/.test(pwd)) return 'Password must include at least one special character.';
+    return null;
+  };
+
   const handleRegister = async (e) => {
     e.preventDefault();
 
-    if (!form.username || !form.email || !form.password || !form.confirmPassword) {
+    if (!form.full_name.trim() || !form.email.trim() || !form.password || !form.confirm_password) {
       setErrorMsg('Please fill in all required fields.');
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(form.email)) {
+    if (!emailRegex.test(form.email.trim())) {
       setErrorMsg('Please enter a valid email address.');
       return;
     }
 
-    if (form.password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
+    const pwdError = validatePassword(form.password);
+    if (pwdError) {
+      setErrorMsg(pwdError);
       return;
     }
 
-    if (form.password !== form.confirmPassword) {
+    if (form.password !== form.confirm_password) {
       setErrorMsg('Passwords do not match.');
       return;
     }
 
     setSubmitting(true);
     try {
+      const normalizedEmail = form.email.trim().toLowerCase();
       await register({
-        username: form.username.trim(),
-        email: form.email.trim(),
         full_name: form.full_name.trim(),
+        email: normalizedEmail,
         password: form.password,
+        confirm_password: form.confirm_password,
       });
 
-      success('Account created successfully! Please sign in.');
-      navigate('/login');
+      setRegisteredEmail(normalizedEmail);
+      success('Account created! Please check your email to verify your account.');
     } catch (err) {
       console.error(err);
-      if (err.response && err.response.data) {
-        const errorData = err.response.data;
-        const msg = typeof errorData === 'object'
-          ? Object.values(errorData).flat().join(' ')
-          : 'Registration failed.';
-        setErrorMsg(msg);
-        error(msg);
-      } else {
-        setErrorMsg('Something went wrong. Please try again.');
-      }
+      const detail = err.response?.data?.detail;
+      const msg = typeof detail === 'string'
+        ? detail
+        : 'Registration failed. Please check your details and try again.';
+      setErrorMsg(msg);
+      error(msg);
     } finally {
       setSubmitting(false);
     }
   };
+
+  const handleResend = async () => {
+    if (!registeredEmail) return;
+    setResending(true);
+    try {
+      const res = await resendVerification({ email: registeredEmail });
+      success(res.data?.message || 'Verification link resent.');
+    } catch (err) {
+      error(err.response?.data?.detail || 'Could not resend verification email.');
+    } finally {
+      setResending(false);
+    }
+  };
+
+  if (registeredEmail) {
+    return (
+      <div className="auth-page-container">
+        <div className="auth-orb-1"></div>
+        <div className="auth-orb-2"></div>
+
+        <div className="auth-card" style={{ textAlign: 'center' }}>
+          <div className="auth-header">
+            <div className="auth-logo-icon" style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
+              <CheckCircle2 size={28} strokeWidth={2.5} />
+            </div>
+            <h1 className="auth-title">Check Your Email</h1>
+            <p className="auth-subtitle" style={{ marginTop: '0.5rem' }}>
+              We sent a verification link to <strong style={{ color: '#e2e8f0' }}>{registeredEmail}</strong>.
+              Open the link to activate your account before signing in.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '1rem' }}>
+            <Link to="/login" className="auth-submit-btn" style={{ textDecoration: 'none' }}>
+              <span>Go to Sign In</span>
+              <ArrowRight size={16} />
+            </Link>
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resending}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.375rem',
+                fontSize: '0.8125rem',
+                color: '#a5b4fc',
+                fontWeight: 600,
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                padding: '0.5rem',
+              }}
+            >
+              <RefreshCw size={14} />
+              {resending ? 'Sending...' : 'Resend verification email'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="auth-page-container">
@@ -100,19 +171,19 @@ export const Register = () => {
         {/* Form */}
         <form onSubmit={handleRegister} className="auth-form">
           <div className="form-group">
-            <label className="form-label">Username *</label>
+            <label className="form-label">Full Name *</label>
             <div className="input-wrapper">
               <span className="input-icon-left">
                 <User size={16} />
               </span>
               <input
                 type="text"
-                name="username"
-                value={form.username}
+                name="full_name"
+                value={form.full_name}
                 onChange={handleInput}
-                placeholder="Choose a username"
+                placeholder="e.g. Alex Johnson"
                 className="auth-input"
-                autoComplete="username"
+                autoComplete="name"
               />
             </div>
           </div>
@@ -135,23 +206,6 @@ export const Register = () => {
             </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Full Name (Optional)</label>
-            <div className="input-wrapper">
-              <span className="input-icon-left">
-                <User size={16} />
-              </span>
-              <input
-                type="text"
-                name="full_name"
-                value={form.full_name}
-                onChange={handleInput}
-                placeholder="e.g. Alex Johnson"
-                className="auth-input"
-              />
-            </div>
-          </div>
-
           <div className="form-grid-2">
             <div className="form-group">
               <label className="form-label">Password *</label>
@@ -164,7 +218,7 @@ export const Register = () => {
                   name="password"
                   value={form.password}
                   onChange={handleInput}
-                  placeholder="Min. 6 chars"
+                  placeholder="Min. 8 chars"
                   className="auth-input"
                   style={{ paddingRight: '0.75rem' }}
                   autoComplete="new-password"
@@ -173,15 +227,15 @@ export const Register = () => {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Confirm *</label>
+              <label className="form-label">Confirm Password *</label>
               <div className="input-wrapper">
                 <span className="input-icon-left">
                   <Lock size={15} />
                 </span>
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  name="confirmPassword"
-                  value={form.confirmPassword}
+                  name="confirm_password"
+                  value={form.confirm_password}
                   onChange={handleInput}
                   placeholder="Repeat password"
                   className="auth-input"
@@ -192,13 +246,16 @@ export const Register = () => {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-0.25rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '-0.25rem' }}>
+            <span style={{ fontSize: '0.6875rem', color: '#94a3b8' }}>
+              8+ chars, upper, lower, number & symbol
+            </span>
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              style={{ fontSize: '0.75rem', color: '#94a3b8', cursor: 'pointer' }}
+              style={{ fontSize: '0.75rem', color: '#94a3b8', cursor: 'pointer', background: 'transparent', border: 'none' }}
             >
-              {showPassword ? 'Hide Passwords' : 'Show Passwords'}
+              {showPassword ? 'Hide' : 'Show'}
             </button>
           </div>
 

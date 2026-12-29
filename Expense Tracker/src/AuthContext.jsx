@@ -11,7 +11,6 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => localStorage.getItem("access_token"));
   const [loading, setLoading] = useState(true);
 
-  // Sync profile when authenticated
   const fetchUserProfile = async () => {
     const accessToken = localStorage.getItem("access_token");
     if (!accessToken) {
@@ -21,9 +20,11 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await getProfile();
       const profileData = {
-        username: res.data.username,
+        id: res.data.id,
         email: res.data.email,
-        full_name: res.data.full_name || res.data.username,
+        full_name: res.data.full_name || res.data.email,
+        is_verified: !!res.data.is_verified,
+        verified_at: res.data.verified_at || null,
         currency: res.data.currency || "INR",
         currency_symbol: res.data.currency_symbol || "₹",
         date_joined: res.data.date_joined,
@@ -67,13 +68,15 @@ export const AuthProvider = ({ children }) => {
 
     localStorage.setItem("access_token", access);
     localStorage.setItem("refresh_token", refresh);
-    
+
     const profile = {
-      username: userData.username,
+      id: userData.id,
       email: userData.email,
-      full_name: userData.full_name || userData.username,
+      full_name: userData.full_name || userData.email,
+      is_verified: !!userData.is_verified,
       currency: userData.currency || "INR",
       currency_symbol: userData.currency_symbol || "₹",
+      date_joined: userData.created_at,
     };
 
     localStorage.setItem("finsight_user", JSON.stringify(profile));
@@ -99,6 +102,8 @@ export const AuthProvider = ({ children }) => {
       ...user,
       email: res.data.email,
       full_name: res.data.full_name,
+      is_verified: !!res.data.is_verified,
+      verified_at: res.data.verified_at || null,
       currency: res.data.currency,
       currency_symbol: res.data.currency_symbol,
     };

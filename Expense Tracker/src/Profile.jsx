@@ -9,7 +9,7 @@ import {
 import { useAuth } from './AuthContext';
 import { useFinance } from './context/FinanceContext';
 import { useToast } from './context/ToastContext';
-import { changePassword } from './api';
+import { changePassword, resendVerification } from './api';
 import { useNavigate } from 'react-router-dom';
 
 export const Profile = () => {
@@ -52,16 +52,20 @@ export const Profile = () => {
     e.preventDefault();
     setUpdatingProfile(true);
     try {
-      await updateUserProfile({
+      const updated = await updateUserProfile({
         full_name: fullName,
         email,
         currency,
         currency_symbol: currencySymbol,
       });
-      success('Profile & preferences updated successfully!');
+      if (!updated.is_verified && email.trim().toLowerCase() !== (user?.email || '').toLowerCase()) {
+        success('Profile updated! Please verify your new email address.');
+      } else {
+        success('Profile & preferences updated successfully!');
+      }
     } catch (err) {
       console.error(err);
-      error('Failed to update profile.');
+      error(err.response?.data?.detail || 'Failed to update profile.');
     } finally {
       setUpdatingProfile(false);
     }
@@ -73,8 +77,8 @@ export const Profile = () => {
       error('Please fill in all password fields.');
       return;
     }
-    if (newPassword.length < 6) {
-      error('New password must be at least 6 characters.');
+    if (newPassword.length < 8) {
+      error('New password must be at least 8 characters with upper, lower, number, and symbol.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -87,6 +91,7 @@ export const Profile = () => {
       await changePassword({
         old_password: oldPassword,
         new_password: newPassword,
+        confirm_password: confirmPassword,
       });
       success('Password changed successfully!');
       setOldPassword('');
@@ -136,21 +141,40 @@ export const Profile = () => {
               boxShadow: '0 8px 20px rgba(79, 70, 229, 0.3)',
             }}
           >
-            {getInitials(user?.full_name || user?.username)}
+            {getInitials(user?.full_name || user?.email)}
           </div>
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
               <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-title)' }}>
-                {user?.full_name || user?.username}
+                {user?.full_name || user?.email}
               </h2>
-              <span className="auth-badge">Verified</span>
+              {user?.is_verified ? (
+                <span className="auth-badge">Verified</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await resendVerification({ email: user?.email });
+                      success('Verification email sent!');
+                    } catch (e) {
+                      error('Unable to resend verification email.');
+                    }
+                  }}
+                  className="auth-badge"
+                  style={{ background: 'rgba(245, 158, 11, 0.2)', color: '#d97706', cursor: 'pointer', border: 'none' }}
+                  title="Click to resend verification email"
+                >
+                  Unverified (Resend)
+                </button>
+              )}
             </div>
             <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.375rem', marginBottom: '0.25rem' }}>
               <Mail size={14} /> {user?.email || 'No email provided'}
             </p>
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
-              <Calendar size={13} /> Username: @{user?.username}
+              <Calendar size={13} /> Joined: {user?.date_joined ? new Date(user.date_joined).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '—'}
             </p>
           </div>
         </div>
