@@ -71,7 +71,9 @@ class Settings(BaseSettings):
     def normalize_database_url(cls, value: str) -> str:
         url = value.strip()
         if url.startswith("postgres://"):
-            return "postgresql://" + url[len("postgres://"):]
+            url = "postgresql://" + url[len("postgres://"):]
+        if url.startswith("postgresql://"):
+            url = "postgresql+psycopg://" + url[len("postgresql://"):]
         return url
 
     @field_validator("media_root")
