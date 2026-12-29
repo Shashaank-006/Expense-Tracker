@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from typing import List
 from pydantic import field_validator
@@ -64,6 +65,21 @@ class Settings(BaseSettings):
         if not self.cors_origins:
             return []
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @field_validator("database_url")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        url = value.strip()
+        if url.startswith("postgres://"):
+            return "postgresql://" + url[len("postgres://"):]
+        return url
+
+    @field_validator("media_root")
+    @classmethod
+    def normalize_media_root(cls, value: str) -> str:
+        if os.environ.get("VERCEL") and value == "media":
+            return "/tmp/media"
+        return value
 
     @field_validator("email_provider")
     @classmethod

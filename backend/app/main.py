@@ -8,6 +8,9 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
+from app.database.base import Base
+from app.database.session import engine
+import app.models  # noqa: F401 - register ORM models for metadata creation
 from app.routers import analytics, auth, budgets, expenses, income, receipts, transactions, users
 
 logging.basicConfig(
@@ -25,6 +28,7 @@ async def lifespan(app: FastAPI):
         raise RuntimeError(
             "Unsafe SECRET_KEY configured for production. Set a strong random SECRET_KEY in environment."
         )
+    Base.metadata.create_all(bind=engine)
     logger.info("Starting %s (env=%s, email_provider=%s)", settings.app_name, settings.environment, settings.email_provider)
     yield
     logger.info("Shutting down %s", settings.app_name)
